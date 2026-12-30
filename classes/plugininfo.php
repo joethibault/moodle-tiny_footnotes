@@ -24,6 +24,8 @@
 
 namespace tiny_footnotes;
 
+use context;
+use editor_tiny\editor;
 use editor_tiny\plugin;
 use editor_tiny\plugin_with_buttons;
 use editor_tiny\plugin_with_menuitems;
@@ -32,6 +34,26 @@ use editor_tiny\plugin_with_menuitems;
  * Registers the toolbar button and Insert-menu item for footnotes.
  */
 class plugininfo extends plugin implements plugin_with_buttons, plugin_with_menuitems {
+    /**
+     * Whether the user may insert footnotes in this context.
+     *
+     * Moodle 5.0 and later check this capability in the parent class. Moodle 4.5 does not, so it is checked here.
+     *
+     * @param context $context The context that the editor is used within
+     * @param array $options The options passed in when requesting the editor
+     * @param array $fpoptions The filepicker options passed in when requesting the editor
+     * @param editor|null $editor The editor instance in which the plugin is initialised
+     * @return bool
+     */
+    public static function is_enabled(
+        context $context,
+        array $options,
+        array $fpoptions,
+        ?editor $editor = null
+    ): bool {
+        return has_capability('tiny/footnotes:use', $context);
+    }
+
     /**
      * Returns the toolbar button identifiers contributed by this plugin.
      *

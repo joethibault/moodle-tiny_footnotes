@@ -24,7 +24,7 @@
 import {get_string as getString} from 'core/str';
 
 import {component, buttonName, menuItemName, icon, cls} from './common';
-import {insertFootnote, focusNoteForRef, renumber} from './ui';
+import {insertFootnote, focusNoteForRef, isInFootnotes, renumber} from './ui';
 
 // User-provided F¹ glyph. Cleanup vs. the source file: stripped the white
 // background rect (so dark themes work) and swapped hardcoded #000000 for
@@ -40,25 +40,36 @@ const iconSvg =
     '</svg>';
 
 export const getSetup = async() => {
-    const [buttonLabel, menuItemLabel] = await Promise.all([
+    const [buttonLabel, menuItemLabel, backLabel] = await Promise.all([
         getString('button_footnote', component),
         getString('menuitem_footnote', component),
+        getString('backtoreference', component),
     ]);
 
     return (editor) => {
         // Register the custom icon TinyMCE will draw on the button.
         editor.ui.registry.addIcon(icon, iconSvg);
 
+        // A footnote cannot contain another footnote, so disable the controls inside the notes.
+        const onSetup = (api) => {
+            const update = () => api.setEnabled(editor.selection.isEditable() && !isInFootnotes(editor));
+            editor.on('NodeChange', update);
+            update();
+            return () => editor.off('NodeChange', update);
+        };
+
         editor.ui.registry.addButton(buttonName, {
             icon,
             tooltip: buttonLabel,
-            onAction: () => insertFootnote(editor),
+            onAction: () => insertFootnote(editor, backLabel),
+            onSetup,
         });
 
         editor.ui.registry.addMenuItem(menuItemName, {
             icon,
             text: menuItemLabel,
-            onAction: () => insertFootnote(editor),
+            onAction: () => insertFootnote(editor, backLabel),
+            onSetup,
         });
 
         // Renumber only on events that can actually change marker structure.

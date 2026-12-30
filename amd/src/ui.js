@@ -77,31 +77,104 @@ const ensureBlock = (editor) => {
     return block;
 };
 
-export const insertFootnote = (editor) => {
-    const id = uuid();
+/**
+ * Whether either end of the selection is inside the footnotes block.
+ *
+ * @param {TinyMCE} editor
+ * @returns {boolean}
+ */
+export const isInFootnotes = (editor) => {
+    const range = editor.selection.getRng();
+    return [range.startContainer, range.endContainer]
+        .some((node) => editor.dom.getParent(node, '.' + cls.block) !== null);
+};
 
-    editor.insertContent(
-        `<sup id="fnref-${id}" class="${cls.ref}">` +
-            `<a href="#fn-${id}">?</a>` +
-        `</sup>`
-    );
+/**
+ * Get the footnote id that a link points to.
+ *
+ * @param {Element|null} link
+ * @param {string} prefix The prefix of the link target, 'fn-' or 'fnref-'
+ * @returns {string|null}
+ */
+const getLinkedId = (link, prefix) => {
+    const href = link?.getAttribute('href') ?? '';
+    return href.startsWith('#' + prefix) ? href.slice(prefix.length + 1) : null;
+};
 
-    const block = ensureBlock(editor);
-    const ol = block.querySelector('ol');
-    const li = editor.dom.create('li', {
-        'id': 'fn-' + id,
-        'dir': 'ltr',
-        'style': LTR_STYLE,
+/**
+ * Put back the id attributes that Moodle removes when it cleans text before editing.
+ *
+ * The links between a reference and its note survive cleaning, so each id can be recovered from them.
+ *
+ * @param {HTMLElement} body
+ */
+const restoreIds = (body) => {
+    const restore = (element, link, linkPrefix, ownPrefix) => {
+        const id = getLinkedId(link, linkPrefix);
+        if (!element.id && id && !body.querySelector('#' + CSS.escape(ownPrefix + id))) {
+            element.id = ownPrefix + id;
+        }
+    };
+
+    body.querySelectorAll('sup.' + cls.ref).forEach((ref) => {
+        restore(ref, ref.querySelector('a'), 'fn-', 'fnref-');
     });
-    // Seed text first (where the caret lands), back-link AFTER. This keeps
-    // arrow-key navigation natural — the contenteditable=false back-link
-    // sits at the trailing edge instead of blocking the caret's entry point.
-    li.innerHTML =
-        ` ` +
-        `<a class="${cls.back}" href="#fnref-${id}" contenteditable="false" aria-label="Back to footnote reference">^</a>`;
-    ol.appendChild(li);
+    body.querySelectorAll('.' + cls.block + ' li').forEach((li) => {
+        restore(li, li.querySelector('a.' + cls.back), 'fnref-', 'fn-');
+    });
+};
 
-    renumber(editor);
+/**
+ * Insert a footnote at the caret and move the caret to its note.
+ *
+ * @param {TinyMCE} editor
+ * @param {string} backLabel The accessible name of the link back to the reference
+ */
+export const insertFootnote = (editor, backLabel) => {
+    if (isInFootnotes(editor)) {
+        return;
+    }
+
+    // With the caret inside an existing reference, insert after it rather than nesting inside it.
+    const currentRef = editor.dom.getParent(editor.selection.getEnd(), 'sup.' + cls.ref);
+    if (currentRef) {
+        const range = editor.dom.createRng();
+        range.setStartAfter(currentRef);
+        range.collapse(true);
+        editor.selection.setRng(range);
+    }
+
+    const id = uuid();
+    let li;
+
+    // The reference and its note must be a single undo level, or undo and redo can restore one without the other.
+    editor.undoManager.transact(() => {
+        editor.insertContent(
+            `<sup id="fnref-${id}" class="${cls.ref}">` +
+                `<a href="#fn-${id}">?</a>` +
+            `</sup>`
+        );
+
+        const block = ensureBlock(editor);
+        const ol = block.querySelector('ol');
+        li = editor.dom.create('li', {
+            'id': 'fn-' + id,
+            'dir': 'ltr',
+            'style': LTR_STYLE,
+        });
+        // Seed text first (where the caret lands), back-link AFTER. This keeps
+        // arrow-key navigation natural — the contenteditable=false back-link
+        // sits at the trailing edge instead of blocking the caret's entry point.
+        li.append(' ', editor.dom.create('a', {
+            'class': cls.back,
+            'href': '#fnref-' + id,
+            'contenteditable': 'false',
+            'aria-label': backLabel,
+        }, '^'));
+        ol.appendChild(li);
+
+        renumber(editor);
+    });
 
     // Caret at position 0 — right at the start of the leading text node,
     // BEFORE the back-link.
@@ -132,6 +205,7 @@ export const focusNoteForRef = (editor, ref) => {
 
 export const renumber = (editor) => {
     const body = editor.getBody();
+    restoreIds(body);
     const refs = Array.from(body.querySelectorAll('sup.' + cls.ref));
     let block = body.querySelector(':scope > .' + cls.block);
 
