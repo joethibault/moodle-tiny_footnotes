@@ -1,0 +1,48 @@
+/* Tiny Footnotes — styling for the editor body.
+   Colours are inherited from the theme so that they follow its colour mode.
+   Keep the rules in step with styles.css, which styles displayed content. */
+
+.tiny_footnotes-ref {
+    cursor: pointer;
+}
+
+.tiny_footnotes-ref a {
+    text-decoration: none;
+}
+
+.tiny_footnotes {
+    margin-top: 2em;
+    font-size: 0.9em;
+    /* Force LTR even when the surrounding editor body is RTL.
+       unicode-bidi: isolate creates a directional isolation context. */
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+.tiny_footnotes ol,
+.tiny_footnotes li {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+.tiny_footnotes hr {
+    border: 0;
+    border-top: 1px solid currentcolor;
+    opacity: 0.25;
+    margin: 0 0 0.5em 0;
+}
+
+.tiny_footnotes ol {
+    padding-left: 1.5em;
+    margin: 0;
+}
+
+.tiny_footnotes li {
+    margin-bottom: 0.25em;
+}
+
+.tiny_footnotes-back {
+    text-decoration: none;
+    margin-right: 0.25em;
+    user-select: none;
+}

@@ -21,7 +21,7 @@ editor content.
 
 ## Requirements
 
-- Moodle 4.5 LTS or later (supported branches: 4.5, 5.0).
+- Moodle 4.5 LTS or later (supported branches: 4.5 to 5.3).
 - TinyMCE editor enabled (the default in Moodle 4.5+).
 
 ## Install
@@ -32,12 +32,18 @@ Site administration → Plugins → Install plugins → Search → "Footnotes".
 
 ### From source
 
-Drop this directory into `lib/editor/tiny/plugins/footnotes` inside your Moodle
-codebase, then visit **Site administration → Notifications** (or run
+Drop this directory into `public/lib/editor/tiny/plugins/footnotes` (Moodle 5.1
+and later) or `lib/editor/tiny/plugins/footnotes` (Moodle 4.5 and 5.0) inside
+your Moodle codebase, then visit **Site administration → Notifications** (or run
 `php admin/cli/upgrade.php`) to complete installation.
 
 The toolbar button and Insert-menu item appear automatically — no admin
 configuration required.
+
+## Permissions
+
+The `tiny/footnotes:use` capability controls who can insert footnotes. All
+authenticated users have it by default.
 
 ## HTML produced
 
@@ -63,11 +69,11 @@ to RTL. RTL footnote support is a future enhancement.
 The canonical sources are in `amd/src/`. Pre-built AMD modules ship in
 `amd/build/` so the plugin works out of the box without running grunt.
 
-If you edit `amd/src/*.js`, rebuild with:
+If you edit `amd/src/*.js`, rebuild with (omit `public/` before Moodle 5.1):
 
 ```bash
 cd /path/to/moodle
-npx grunt amd --root=lib/editor/tiny/plugins/footnotes
+npx grunt amd --root=public/lib/editor/tiny/plugins/footnotes
 ```
 
 ### Running checks locally

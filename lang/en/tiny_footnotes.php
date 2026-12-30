@@ -24,7 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['backtoreference']   = 'Back to footnote reference';
 $string['button_footnote']   = 'Insert footnote';
+$string['footnotes:use']     = 'Use TinyMCE footnotes';
 $string['menuitem_footnote'] = 'Footnote';
 $string['pluginname']        = 'Footnotes';
 $string['privacy:metadata']  = 'The Footnotes plugin only inserts HTML into the editor. It stores no personal data of its own.';
